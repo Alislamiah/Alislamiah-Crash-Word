@@ -1,0 +1,171 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071225">
+<title>Alislamiah Crash Word</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#071225;color:white;min-height:100vh}
+header{height:72px;padding:0 6%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1c3553;background:#0b192d}
+.brand{display:flex;align-items:center;gap:11px;font-weight:bold}
+.brand img{width:43px;height:43px;object-fit:contain;border-radius:12px}
+.user{font-size:12px;color:#9bb2ce}
+main{max-width:850px;margin:auto;padding:35px 18px}
+.welcome{margin:12px 0 30px}
+.welcome h1{font-size:30px}
+.welcome p{color:#8fa8c7;margin-top:8px;font-size:14px}
+.panel{background:linear-gradient(145deg,#10233c,#0c192b);border:1px solid #243e5c;border-radius:20px;padding:22px;margin-bottom:20px}
+.panel h2{font-size:18px;margin-bottom:8px}
+.panel p{font-size:13px;color:#93a9c5}
+.language{margin-top:17px;width:100%;padding:13px;background:#09172a;color:white;border:1px solid #2b4565;border-radius:10px}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:20px}
+.level{position:relative;text-align:left;background:#112641;border:1px solid #294866;border-radius:16px;padding:19px;color:white;cursor:pointer;min-height:125px}
+.level:hover{border-color:#27c7ed;background:#173353}
+.level .name{font-size:19px;font-weight:bold}
+.level p{font-size:12px;color:#9db1ca;margin-top:8px}
+.level .stage{display:block;margin-top:15px;color:#37d5f1;font-size:12px;font-weight:bold}
+.level .symbol{position:absolute;right:17px;top:16px;font-size:20px;color:#39c9ee}
+.logout{background:#182c45;color:#c2d2e5;border:1px solid #2b4564;padding:9px 13px;border-radius:9px}
+footer{text-align:center;color:#607995;font-size:11px;padding:30px}
+@media(max-width:430px){.levels{grid-template-columns:1fr}.welcome h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <img src="Alislamiah-Crash-word.png" alt="">
+  <span>Alislamiah Crash Word</span>
+ </div>
+ <div style="display:flex;align-items:center;gap:12px">
+  <span class="user" id="username">Loading...</span>
+  <button class="logout" id="logout">Sign out</button>
+ </div>
+</header>
+
+<main>
+ <section class="welcome">
+  <h1>Play as <span style="color:#29c9ed">Practice</span></h1>
+  <p>Choose your difficulty and challenge your vocabulary.</p>
+ </section>
+
+ <section class="panel">
+  <h2>Game Language</h2>
+  <p>Choose the language used for hidden words and letters.</p>
+  <select class="language" id="language">
+   <option value="en">🇬🇧 English</option>
+   <option value="fr">🇫🇷 Français</option>
+   <option value="ar">🇩🇿 العربية</option>
+  </select>
+ </section>
+
+ <h2 style="font-size:18px;margin:25px 0 0">Select Difficulty</h2>
+ <div class="levels">
+  <button class="level" data-level="easy">
+   <span class="symbol">✦</span>
+   <span class="name">Easy</span>
+   <p>Simple and familiar words</p>
+   <span class="stage" id="easyStage">Stage 1</span>
+  </button>
+  <button class="level" data-level="medium">
+   <span class="symbol">◆</span>
+   <span class="name">Medium</span>
+   <p>Build your vocabulary</p>
+   <span class="stage" id="mediumStage">Stage 1</span>
+  </button>
+  <button class="level" data-level="hard">
+   <span class="symbol">▲</span>
+   <span class="name">Hard</span>
+   <p>Think carefully</p>
+   <span class="stage" id="hardStage">Stage 1</span>
+  </button>
+  <button class="level" data-level="extreme">
+   <span class="symbol">◈</span>
+   <span class="name">Extreme</span>
+   <p>Only for word masters</p>
+   <span class="stage" id="extremeStage">Stage 1</span>
+  </button>
+ </div>
+
+ <section class="panel" style="margin-top:25px">
+  <h2>Your Progress</h2>
+  <p id="progressText">Loading your saved progress...</p>
+ </section>
+</main>
+
+<footer>© 2026 Alislamiah Network. All rights reserved.</footer>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+
+const config={
+ apiKey:"AIzaSyBrv1ky0Br5nLb68uvdXE3o6QdzTKpIU4g",
+ authDomain:"alislamiah-ai-34202.firebaseapp.com",
+ projectId:"alislamiah-ai-34202",
+ storageBucket:"alislamiah-ai-34202.firebasestorage.app",
+ messagingSenderId:"683051452829",
+ appId:"1:683051452829:web:e96e40422c7f31e563c774"
+};
+const app=initializeApp(config);
+const auth=getAuth(app),db=getFirestore(app);
+let uid=null,progress={};
+
+const progressRef=()=>doc(db,"users",uid,"crash_word","progress");
+const profileRef=()=>doc(db,"users",uid,"crash_word","profile");
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("signin.html");return}
+ uid=user.uid;
+ $("username").textContent=user.displayName||user.email||"Player";
+ try{
+  const snap=await getDoc(progressRef());
+  if(snap.exists())progress=snap.data();
+  else{
+   progress={
+    easy:{stage:1,bestScore:0},
+    medium:{stage:1,bestScore:0},
+    hard:{stage:1,bestScore:0},
+    extreme:{stage:1,bestScore:0},
+    totalScore:0
+   };
+   await setDoc(progressRef(),progress);
+  }
+  ["easy","medium","hard","extreme"].forEach(k=>{
+   $(k+"Stage").textContent="Stage "+(progress[k]?.stage||1);
+  });
+  $("progressText").textContent=
+   "Total score: "+(progress.totalScore||0)+" · Progress synced";
+  const p=await getDoc(profileRef());
+  if(p.exists()&&p.data().language){
+   $("language").value=p.data().language;
+  }
+ }catch(e){$("progressText").textContent="Could not load progress: "+e.message}
+});
+
+const $=id=>document.getElementById(id);
+
+$("language").onchange=async()=>{
+ if(!uid)return;
+ try{
+  await setDoc(profileRef(),{language:$("language").value,updatedAt:serverTimestamp()},{merge:true});
+ }catch(e){alert("Could not save language: "+e.message)}
+};
+
+document.querySelectorAll(".level").forEach(btn=>{
+ btn.onclick=()=>{
+  if(!uid)return;
+  location.href="Geme.html?level="+btn.dataset.level;
+ };
+});
+
+$("logout").onclick=async()=>{
+ await signOut(auth);
+ location.replace("signin.html");
+};
+</script>
+</body>
+</html>
