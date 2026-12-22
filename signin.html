@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071225">
+<title>Sign In - Alislamiah Crash Word</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{min-height:100vh;background:#071225;color:white;display:grid;place-items:center}
+.bg{position:fixed;inset:0;background:radial-gradient(circle at 15% 15%,#0754a555,transparent 35%),radial-gradient(circle at 85% 80%,#00c3ff22,transparent 35%)}
+.container{position:relative;width:92%;max-width:410px;padding:30px 25px;background:#102039eF;border:1px solid #294461;border-radius:25px;box-shadow:0 25px 70px #0008;text-align:center}
+.logo{width:85px;height:85px;object-fit:contain;border-radius:20px;margin-bottom:16px}
+h1{font-size:25px;margin-bottom:8px}
+.sub{color:#9db3d1;font-size:13px;margin-bottom:25px}
+.field{text-align:left;margin-bottom:15px}
+label{display:block;color:#9db3d1;font-size:13px;margin-bottom:7px}
+input{width:100%;padding:14px;background:#09172a;border:1px solid #2b4565;border-radius:11px;color:white;outline:none}
+input:focus{border-color:#27c5ef}
+button{cursor:pointer}
+.main{width:100%;padding:14px;border:0;border-radius:11px;background:linear-gradient(110deg,#0878ed,#19c5e8);color:white;font-weight:bold;font-size:15px;margin-top:8px}
+.other{width:100%;padding:12px;border-radius:11px;background:#182b43;border:1px solid #344b66;color:white;font-weight:bold;margin-top:10px}
+.other:disabled,.main:disabled{opacity:.5}
+.divider{color:#7089a9;margin:20px 0;font-size:12px}
+.msg{font-size:13px;min-height:20px;margin-top:15px;color:#ff8291;overflow-wrap:anywhere}
+.links{margin-top:20px;color:#a6bad5;font-size:13px}
+a{color:#36d5f4;text-decoration:none;font-weight:bold}
+.splash{position:fixed;inset:0;background:#061020;z-index:20;display:grid;place-items:center;transition:opacity .5s}
+.splash img{width:min(75vw,360px);max-height:65vh;object-fit:contain}
+.splash.hide{opacity:0;pointer-events:none}
+.loading{width:35px;height:35px;border:3px solid #24415f;border-top-color:#28c9ed;border-radius:50%;animation:spin .8s linear infinite;margin-top:20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<div class="splash" id="splash">
+ <div style="text-align:center">
+  <img src="Splash.png" alt="Alislamiah Crash Word">
+  <div class="loading" style="margin:20px auto"></div>
+ </div>
+</div>
+
+<main class="container">
+ <img class="logo" src="Alislamiah-Crash-word.png" alt="Logo">
+ <h1>Welcome Back</h1>
+ <p class="sub">Sign in to Alislamiah Crash Word</p>
+
+ <div class="field">
+  <label>Email Address</label>
+  <input id="email" type="email" placeholder="example@email.com" autocomplete="email">
+ </div>
+ <div class="field">
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Your password" autocomplete="current-password">
+ </div>
+
+ <button class="main" id="login">Sign In</button>
+
+ <div class="divider">OR CONTINUE WITH</div>
+
+ <button class="other" id="github">Continue with GitHub</button>
+ <button class="other" id="midad">Sign in with Midad</button>
+
+ <div class="msg" id="msg"></div>
+
+ <div class="links">
+  Don't have an account?
+  <a href="https://Alislamiah.github.io/Alislamiah-AI/signup.html">Create Account</a>
+ </div>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
+import {
+ getAuth,signInWithEmailAndPassword,signInWithPopup,
+ GithubAuthProvider,setPersistence,browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
+import {
+ getFirestore,doc,setDoc,serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyBrv1ky0Br5nLb68uvdXE3o6QdzTKpIU4g",
+ authDomain:"alislamiah-ai-34202.firebaseapp.com",
+ projectId:"alislamiah-ai-34202",
+ storageBucket:"alislamiah-ai-34202.firebasestorage.app",
+ messagingSenderId:"683051452829",
+ appId:"1:683051452829:web:e96e40422c7f31e563c774",
+ measurementId:"G-LFQLND010S"
+};
+
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const github=new GithubAuthProvider();
+
+const $=id=>document.getElementById(id);
+const msg=(s,ok=false)=>{
+ $("msg").style.color=ok?"#4ade80":"#ff8291";
+ $("msg").textContent=s;
+};
+
+await setPersistence(auth,browserLocalPersistence);
+
+setTimeout(()=>{
+ $("splash").classList.add("hide");
+ setTimeout(()=>$("splash").remove(),600);
+},1300);
+
+async function finishLogin(user,provider){
+ await setDoc(doc(db,"users",user.uid,"crash_word","profile"),{
+  uid:user.uid,
+  name:user.displayName||user.email?.split("@")[0]||"Player",
+  email:user.email||"",
+  photoURL:user.photoURL||"",
+  provider,
+  lastLoginAt:serverTimestamp()
+ },{merge:true});
+
+ location.replace("index.html");
+}
+
+$("login").onclick=async()=>{
+ const email=$("email").value.trim();
+ const password=$("password").value;
+ if(!email||!password)return msg("Enter your email and password.");
+ $("login").disabled=true;
+ msg("Signing in...",true);
+ try{
+  const result=await signInWithEmailAndPassword(auth,email,password);
+  await finishLogin(result.user,"email");
+ }catch(e){
+  msg(e.code==="auth/invalid-credential"?
+   "Incorrect email or password.":"Sign in failed: "+e.message);
+ }finally{$("login").disabled=false}
+};
+
+$("github").onclick=async()=>{
+ $("github").disabled=true;
+ try{
+  const result=await signInWithPopup(auth,github);
+  await finishLogin(result.user,"github");
+ }catch(e){msg("GitHub sign in failed: "+e.message)}
+ finally{$("github").disabled=false}
+};
+
+/*
+ Midad integration:
+ A trusted backend must verify the Supabase session and return
+ a Firebase custom token. Never put a service-account key here.
+*/
+$("midad").onclick=()=>{
+ msg("Midad requires a secure Firebase custom-token endpoint. Configure it before enabling this sign-in method.");
+};
+
+if(auth.currentUser){
+ location.replace("index.html");
+}
+</script>
+</body>
+</html>
