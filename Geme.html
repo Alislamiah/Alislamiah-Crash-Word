@@ -1,0 +1,297 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071225">
+<title>Crash Word - Alislamiah</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{min-height:100vh;background:radial-gradient(circle at 50% 0,#12396a,transparent 42%),#071225;color:white}
+header{height:68px;padding:0 5%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #203a58}
+.brand{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:14px}
+.brand img{width:38px;height:38px;object-fit:contain}
+.back{background:#172d48;border:1px solid #304b68;color:white;padding:10px 14px;border-radius:9px;text-decoration:none;font-size:12px}
+main{max-width:650px;margin:25px auto;padding:0 14px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
+.level{font-size:13px;color:#36d4f2;font-weight:bold}
+.stage{font-size:12px;color:#9db2cd}
+.card{background:linear-gradient(145deg,#10243d,#0b182a);border:1px solid #294663;border-radius:20px;padding:20px 14px;box-shadow:0 20px 50px #0004}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#172e49;border-radius:11px;text-align:center;padding:12px 5px}
+.stat strong{font-size:20px;color:#37d5f0;display:block}
+.stat small{font-size:10px;color:#9aafc9;display:block;margin-top:5px}
+.category{text-align:center;color:#8fa8c7;font-size:12px;margin-top:27px}
+.word{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:25px 0;min-height:54px}
+.cell{width:38px;height:49px;border-bottom:3px solid #3b83bc;display:grid;place-items:center;font-size:25px;font-weight:bold;color:#36d5f1}
+.cell.open{border-color:#28d69a;color:#28d69a}
+.message{text-align:center;min-height:25px;color:#9eb2cc;font-size:13px;margin:12px 0 17px}
+.keyboard{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;direction:ltr}
+.key{height:43px;border-radius:9px;border:1px solid #31516e;background:#193451;color:white;font-size:15px;font-weight:bold;cursor:pointer}
+.key:disabled{opacity:.35}
+.key.good{background:#075b48;border-color:#28d69a;color:#8bffce}
+.key.bad{background:#592538;border-color:#ff526c}
+.actions{display:flex;gap:9px;margin-top:20px}
+.action{flex:1;padding:13px 6px;border-radius:10px;border:0;font-weight:bold;cursor:pointer}
+.hint{background:#1c3652;color:#f9d66b}
+.restart{background:linear-gradient(110deg,#0879ed,#20c5e8);color:white}
+.result{display:none;margin-top:17px;text-align:center;padding:18px;background:#172f49;border-radius:13px}
+.result h2{font-size:20px;margin-bottom:8px}
+.result p{color:#a9bdd6;font-size:13px;line-height:1.6}
+.result button{margin-top:14px;background:#25d39b;color:#052c20;border:0;padding:12px 22px;border-radius:9px;font-weight:bold}
+.loading{text-align:center;padding:40px;color:#9cb4d2}
+@media(max-width:370px){.key{height:39px;font-size:13px}.cell{width:32px}.card{padding:15px 9px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <img src="Alislamiah-Crash-word.png">
+  <span>CRASH WORD</span>
+ </div>
+ <a class="back" href="index.html">← HOME</a>
+</header>
+
+<main>
+ <div class="top">
+  <span class="level" id="level">EASY</span>
+  <span class="stage" id="stage">STAGE 1</span>
+ </div>
+
+ <div class="card" id="gameCard">
+  <div class="stats">
+   <div class="stat"><strong id="score">0</strong><small>SCORE</small></div>
+   <div class="stat"><strong id="best">0</strong><small>BEST SCORE</small></div>
+   <div class="stat"><strong id="lives">6</strong><small>TRIES LEFT</small></div>
+  </div>
+
+  <div class="category" id="category">CATEGORY</div>
+  <div class="word" id="word"></div>
+  <div class="message" id="message">Choose letters to discover the word.</div>
+  <div class="keyboard" id="keyboard"></div>
+
+  <div class="actions">
+   <button class="action hint" id="hint">💡 Hint</button>
+   <button class="action restart" id="restart">↻ Restart</button>
+  </div>
+
+  <div class="result" id="result">
+   <h2 id="resultTitle"></h2>
+   <p id="resultText"></p>
+   <button id="next">Continue</button>
+  </div>
+ </div>
+ <div class="loading" id="loading">Loading your game...</div>
+</main>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.0.0/firebase-firestore.js";
+
+const config={
+ apiKey:"AIzaSyBrv1ky0Br5nLb68uvdXE3o6QdzTKpIU4g",
+ authDomain:"alislamiah-ai-34202.firebaseapp.com",
+ projectId:"alislamiah-ai-34202",
+ storageBucket:"alislamiah-ai-34202.firebasestorage.app",
+ messagingSenderId:"683051452829",
+ appId:"1:683051452829:web:e96e40422c7f31e563c774"
+};
+const app=initializeApp(config);
+const auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+
+const params=new URLSearchParams(location.search);
+let level=params.get("level")||"easy";
+if(!["easy","medium","hard","extreme"].includes(level))level="easy";
+
+const difficulties={
+easy:{tries:7,words:{
+en:[["APPLE","Fruit"],["HOUSE","Places"],["WATER","Nature"],["MUSIC","Art"],["CHAIR","Objects"],["GREEN","Colors"],["BREAD","Food"],["SMILE","General"],["HAPPY","General"],["CLOUD","Nature"]],
+fr:[["POMME","Fruit"],["MAISON","Places"],["SOLEIL","Nature"],["MUSIQUE","Art"],["CHAISE","Objects"],["VERT","Colors"],["PAIN","Food"],["SOURIRE","General"],["NUAGE","Nature"],["FLEUR","Nature"]],
+ar:[["تفاح","فواكه"],["منزل","أماكن"],["ماء","طبيعة"],["موسيقى","فن"],["كرسي","أشياء"],["أخضر","ألوان"],["خبز","طعام"],["ابتسامة","عام"],["سعادة","عام"],["زهرة","طبيعة"]]
+}},
+medium:{tries:6,words:{
+en:[["COMPUTER","Technology"],["JOURNEY","Travel"],["LIBRARY","Education"],["RAINBOW","Nature"],["ANIMALS","Nature"],["KITCHEN","Places"],["DIAMOND","Objects"],["FREEDOM","General"]],
+fr:[["ORDINATEUR","Technology"],["VOYAGEUR","Travel"],["BIBLIOTHEQUE","Education"],["ARCENCIEL","Nature"],["ANIMAUX","Nature"],["CUISINE","Places"],["DIAMANT","Objects"],["LIBERTE","General"]],
+ar:[["حاسوب","تكنولوجيا"],["رحلة","سفر"],["مكتبة","تعليم"],["قوسقزح","طبيعة"],["حيوانات","طبيعة"],["مطبخ","أماكن"],["ألماس","أشياء"],["حرية","عام"]]
+}},
+hard:{tries:5,words:{
+en:[["ASTRONOMY","Science"],["ADVENTURE","Travel"],["KNOWLEDGE","Education"],["ARCHITECTURE","Design"],["DISCOVERY","Science"],["CHAMPIONSHIP","Sports"]],
+fr:[["ASTRONOMIE","Science"],["AVENTURE","Travel"],["CONNAISSANCE","Education"],["ARCHITECTURE","Design"],["DECOUVERTE","Science"],["CHAMPIONNAT","Sports"]],
+ar:[["استكشاف","علوم"],["مغامرة","سفر"],["معرفة","تعليم"],["هندسة","تصميم"],["اكتشاف","علوم"],["بطولة","رياضة"]]
+}},
+extreme:{tries:4,words:{
+en:[["REVOLUTIONARY","Advanced"],["PHILOSOPHICAL","Knowledge"],["EXTRAORDINARY","Advanced"],["TRANSCENDENCE","Advanced"],["CONSCIOUSNESS","Science"],["METAMORPHOSIS","Science"]],
+fr:[["REVOLUTIONNAIRE","Advanced"],["PHILOSOPHIQUE","Knowledge"],["EXTRAORDINAIRE","Advanced"],["TRANSFORMATION","Science"],["CONSCIENCE","Science"]],
+ar:[["استراتيجية","معرفة"],["تكنولوجيا","علوم"],["استثنائي","متقدم"],["فلسفة","معرفة"],["استمرارية","متقدم"],["اكتشافات","علوم"]]
+}}
+};
+
+const alphabets={
+en:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+fr:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+ar:"ابتثجحخدذرزسشصضطظعغفقكلمنهوي"
+};
+
+let uid,language="en",stage=1,score=0,best=0;
+let secret="",category="",guessed=new Set(),wrong=0,finished=false;
+let words=[];
+
+const progressRef=()=>doc(db,"users",uid,"crash_word","progress");
+const profileRef=()=>doc(db,"users",uid,"crash_word","profile");
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){location.replace("signin.html");return}
+ uid=user.uid;
+ try{
+  const p=await getDoc(profileRef());
+  language=p.exists()?p.data().language||"en":"en";
+  const snap=await getDoc(progressRef());
+  const data=snap.exists()?snap.data():{};
+  const saved=data[level]||{};
+  stage=saved.stage||1;
+  best=saved.bestScore||0;
+  score=saved.score||0;
+  words=difficulties[level].words[language]||difficulties[level].words.en;
+  $("level").textContent=level.toUpperCase();
+  $("loading").style.display="none";
+  $("gameCard").style.display="block";
+  startGame();
+ }catch(e){
+  $("loading").textContent="Could not load game: "+e.message;
+ }
+});
+
+function startGame(){
+ guessed=new Set();
+ wrong=0;
+ finished=false;
+ $("result").style.display="none";
+ const item=words[(stage-1)%words.length];
+ secret=item[0].toUpperCase();
+ category=item[1];
+ $("stage").textContent="STAGE "+stage;
+ $("category").textContent=category;
+ $("score").textContent=score;
+ $("best").textContent=best;
+ $("message").textContent="Choose letters to discover the word.";
+ render();
+}
+
+function render(){
+ const area=$("word");
+ area.innerHTML="";
+ area.dir=language==="ar"?"rtl":"ltr";
+ [...secret].forEach(ch=>{
+  const cell=document.createElement("div");
+  cell.className="cell";
+  if(guessed.has(ch)){
+   cell.textContent=ch;
+   cell.classList.add("open");
+  }else if(finished){
+   cell.textContent=ch;
+  }
+  area.appendChild(cell);
+ });
+
+ $("lives").textContent=difficulties[level].tries-wrong;
+ const keyboard=$("keyboard");
+ keyboard.innerHTML="";
+ [...alphabets[language]].forEach(ch=>{
+  const b=document.createElement("button");
+  b.className="key";
+  b.textContent=ch;
+  b.disabled=guessed.has(ch)||finished;
+  if(guessed.has(ch))b.classList.add(secret.includes(ch)?"good":"bad");
+  b.onclick=()=>guess(ch);
+  keyboard.appendChild(b);
+ });
+}
+
+async function guess(ch){
+ if(finished||guessed.has(ch))return;
+ guessed.add(ch);
+
+ if(secret.includes(ch)){
+  $("message").textContent="Correct letter!";
+  if([...secret].every(c=>guessed.has(c))){
+   await finish(true);
+   return;
+  }
+ }else{
+  wrong++;
+  $("message").textContent="Wrong letter. Try again!";
+ }
+ render();
+ if(wrong>=difficulties[level].tries)await finish(false);
+}
+
+async function finish(won){
+ if(finished)return;
+ finished=true;
+ if(won){
+  const points=100+Math.max(0,difficulties[level].tries-wrong)*20;
+  score+=points;
+  stage++;
+  best=Math.max(best,score);
+  $("resultTitle").textContent="🎉 Excellent! You Won!";
+  $("resultText").textContent="You earned "+points+" points. The next stage is "+stage+".";
+  $("next").textContent="Next Stage →";
+ }else{
+  $("resultTitle").textContent="Game Over!";
+  $("resultText").textContent="The word was "+secret+". Retry stage "+stage+" to continue.";
+  $("next").textContent="Try Again";
+ }
+ $("result").style.display="block";
+ render();
+
+ try{
+  const snap=await getDoc(progressRef());
+  const data=snap.exists()?snap.data():{};
+  const previous=data[level]||{};
+  const updated={
+   ...data,
+   [level]:{
+    stage:Math.max(previous.stage||1,stage),
+    bestScore:Math.max(previous.bestScore||0,best),
+    score,
+    lastPlayedAt:new Date().toISOString()
+   },
+   totalScore:Object.keys(difficulties).reduce((sum,k)=>
+    sum+(k===level?score:(data[k]?.score||0)),0),
+   updatedAt:serverTimestamp()
+  };
+  await setDoc(progressRef(),updated,{merge:true});
+ }catch(e){
+  $("resultText").textContent+=" (Progress could not sync: "+e.message+")";
+ }
+}
+
+$("next").onclick=()=>{
+ if(finished&&wrong<difficulties[level].tries){
+  startGame();
+ }else{
+  startGame();
+ }
+};
+
+$("restart").onclick=startGame;
+
+$("hint").onclick=()=>{
+ if(finished)return;
+ const missing=[...secret].filter(c=>!guessed.has(c));
+ if(!missing.length)return;
+ const ch=missing[Math.floor(Math.random()*missing.length)];
+ guess(ch);
+};
+
+document.addEventListener("keydown",e=>{
+ if(finished)return;
+ const ch=e.key.toUpperCase();
+ if([...alphabets[language]].includes(ch))guess(ch);
+});
+</script>
+</body>
+</html>
